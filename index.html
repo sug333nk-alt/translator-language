@@ -45,6 +45,7 @@ header h1 small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px
   <span id="sig" role="status" style="font-size:13px;font-weight:600;padding:6px 10px;border-radius:99px;background:var(--card);white-space:nowrap">Sinyal: cek…</span>
   <button class="tg" id="tFace" aria-pressed="false">Hadap-hadapan</button>
   <button class="tg" id="tAuto" aria-pressed="true">Suara otomatis</button>
+  <button class="tg" id="tVoice" aria-label="Ganti jenis suara">Suara 1/4</button>
 </header>
 
 <style>
@@ -171,9 +172,17 @@ function fallbackSpeak(text,lang){
   ss.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang==='hi'?'hi-IN':'id-ID';u.rate=.95;
   const v=ss.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith(lang));if(v)u.voice=v;ss.speak(u)}catch(e){st('Suara gagal diputar.')}
 }
+const VOICES=['buttery','rounded','glassy','airy'];
+let vi=0;try{vi=Math.max(0,VOICES.indexOf(localStorage.getItem('sb-voice')||'buttery'))}catch(e){}
 function speak(text,lang){
  if(!text)return;
- if(T){T.speak(text,{language:lang,rate:lang==='hi'?.95:1}).catch(e=>{if(e&&e.code==='busy')st('Selesaikan dulu rekaman mic.');else fallbackSpeak(text,lang)})}
+ if(T){
+  try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+  T.speak(text,{voice:VOICES[vi],language:lang,rate:lang==='hi'?.95:1}).catch(e=>{const c=e&&e.code;
+   if(c==='busy')st('Selesaikan dulu rekaman mic.');
+   else if(c==='rate_limited')st('Suara sibuk, tunggu sebentar lalu tekan lagi.');
+   else if(c==='not_granted'){T=null;fallbackSpeak(text,lang)}
+   /* dipotong/diganti kalimat baru: jangan putar suara kedua */})}
  else fallbackSpeak(text,lang);
 }
 
@@ -243,6 +252,8 @@ $('#comp').addEventListener('submit',e=>{e.preventDefault();translate($('#txt').
 $('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();translate($('#txt').value,'')}});
 $('#spkHi').addEventListener('click',()=>speak($('#hiBig').textContent,'hi'));
 $('#tFace').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);$('#top').classList.toggle('flip',on)});
+const vLbl=()=>{$('#tVoice').textContent='Suara '+(vi+1)+'/4'};vLbl();
+$('#tVoice').addEventListener('click',()=>{vi=(vi+1)%VOICES.length;try{localStorage.setItem('sb-voice',VOICES[vi])}catch(e){}vLbl();speak('नमस्ते, यह मेरी आवाज़ है।','hi')});
 $('#tAuto').addEventListener('click',e=>{auto=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',auto)});
 $('#log').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const m=H[+b.dataset.i];if(!m)return;
  if(b.dataset.a==='id')speak(idOf(m),'id');else if(b.dataset.a==='hi')speak(hiOf(m)[0],'hi');
