@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sambung Bahasa</title>
+<meta name="claude:search" content="A phone-first two-way interpreter between Indonesian and Hindi. Tap a microphone or type, and each line is written in its own script, translated into the other language with a romanized reading, and can be played aloud in either language. A face-to-face mode flips the top half so the other person can read it across a table, and a phrasebook works without a connection. Like a pocket conversation translator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical, one-hand operable on a site visit
+   IDEA: the interpreter's booth — two halves of one table, each side speaks its own language
+   PICTURE: the saffron half for the local speaker (flippable), the white half for me
+   COLOUR and TYPE: saffron #f08a24 field, ink #1d1a2b, white; accent deep teal-blue #0f5c7a; Hind covers Latin + Devanagari
+   LAYOUT: full-height split: top panel (local), bottom log + composer (me) */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15131f);--ink:light-dark(#1d1a2b,#f3efe8);--mute:light-dark(#6b6577,#a9a2b5);--line:light-dark(#ebe6ee,#2c2838);--saf:light-dark(#f08a24,#c8661a);--safInk:#1d1200;--acc:light-dark(#0f5c7a,#7cc7e4);--card:light-dark(#faf7f3,#1e1b2a);--me:light-dark(#e9f3f7,#162a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Hind,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;height:100dvh}
+:root.s-ok{--bg:light-dark(#dcf5e1,#0f3019)}
+:root.s-bad{--bg:light-dark(#ffd6d2,#451412)}
+:root.s-done{--bg:light-dark(#ffffff,#15131f)}
+body{transition:background-color .3s}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:17px;font-weight:700;margin:0;flex:1;white-space:nowrap}
+header h1 small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px}
+.tg{min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);font-size:14px;font-weight:500}
+.tg[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header>
+  <h1>Sambung Bahasa<small>Indonesia ⇄ हिन्दी</small></h1>
+  <span id="sig" role="status" style="font-size:13px;font-weight:600;padding:6px 10px;border-radius:99px;background:var(--card);white-space:nowrap">Sinyal: cek…</span>
+  <button class="tg" id="tFace" aria-pressed="false">Hadap-hadapan</button>
+  <button class="tg" id="tAuto" aria-pressed="true">Suara otomatis</button>
+</header>
+
+<style>
+#top{background:var(--saf);color:var(--safInk);padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;min-height:30dvh;transition:transform .35s}
+#top.flip{transform:rotate(180deg)}
+#top .who{font-size:13px;font-weight:600;opacity:.75}
+#hiBig{font-size:clamp(24px,7vw,34px);line-height:1.25;font-weight:600;margin:0;flex:1;overflow-wrap:anywhere}
+#hiRom{font-size:15px;margin:0;opacity:.8;font-style:italic}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mic{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;flex:none;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.mic svg{width:28px;height:28px}
+#micW{background:#1d1a2b;color:#fff}
+.mic.on{animation:pulse 1.1s infinite;background:#c62828!important;color:#fff}
+@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(198,40,40,.25)}}
+.pill{min-height:44px;padding:6px 16px;border-radius:99px;font-weight:600;font-size:15px}
+#top .pill{background:rgba(255,255,255,.55);color:#1d1200}
+.live{font-size:15px;min-height:1.5em;margin:0;font-style:italic}
+</style>
+<section id="top" aria-label="Panel warga lokal">
+  <div class="who">आपके लिए · Untuk warga lokal</div>
+  <p id="hiBig" lang="hi">नमस्ते! बोलने के लिए नीचे माइक दबाइए।</p>
+  <p id="hiRom">Namaste! Bolne ke liye neeche mic dabaiye.</p>
+  <p class="live" id="liveW" lang="hi"></p>
+  <div class="row">
+    <button class="mic" id="micW" aria-label="Mic warga lokal (बोलिए)" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0h-2a5 5 0 0 1-10 0zM11 18h2v4h-2z"/></svg></button>
+    <button class="pill" id="spkHi">सुनिए · Dengar HI</button>
+    <span id="micWlbl" hidden style="font-weight:600">बोलिए</span>
+  </div>
+</section>
+
+<style>
+#bot{flex:1;overflow-y:auto;padding:12px 12px 4px;display:flex;flex-direction:column;gap:10px}
+.empty{color:var(--mute);font-size:15px;margin:8px 4px}
+.b{border-radius:14px;padding:10px 12px;background:var(--card);border:1px solid var(--line)}
+.b.saya{background:var(--me)}
+.b .lb{font-size:12px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between}
+.b .src{margin:2px 0 0;font-size:15px;color:var(--mute)}
+.b .dst{margin:2px 0 0;font-size:18px;font-weight:600;line-height:1.35}
+.b .rom{margin:0;font-size:14px;font-style:italic;color:var(--mute)}
+.b .note{margin:6px 0 0;font-size:13px;color:var(--acc)}
+.b .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.b .acts button{min-height:40px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);font-size:14px;font-weight:500;background:var(--bg)}
+.tip{font-size:13px;color:var(--mute);margin:0 4px;border-left:3px solid var(--saf);padding-left:8px}
+</style>
+<main id="bot" aria-live="polite">
+  <div id="log"></div>
+  <p class="tip" id="tip" hidden></p>
+</main>
+
+<style>
+#phr{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;scroll-snap-type:x mandatory;border-top:1px solid var(--line)}
+#phr button{flex:none;scroll-snap-align:start;min-height:40px;padding:4px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;white-space:nowrap}
+#comp{display:flex;gap:8px;align-items:flex-end;padding:8px 12px 12px;border-top:1px solid var(--line)}
+#txt{flex:1;font:inherit;font-size:16px;min-height:48px;max-height:120px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:none}
+#micS{background:var(--acc);color:var(--bg);width:60px;height:60px}#send{background:var(--ink);color:var(--bg);height:48px}
+#st{font-size:13px;color:var(--mute);padding:0 14px;min-height:1.4em;margin:0}
+#liveS{font-size:15px;font-style:italic;padding:0 14px;margin:0;color:var(--acc)}
+</style>
+<p id="liveS"><span id="micSlbl"></span></p>
+<p id="st"></p>
+<nav id="phr" aria-label="Frasa cepat (tanpa internet)"></nav>
+<form id="comp">
+  <button type="button" class="mic" id="micS" aria-label="Mic saya" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0h-2a5 5 0 0 1-10 0zM11 18h2v4h-2z"/></svg></button>
+  <button type="button" class="pill" id="cancel" hidden style="border:1px solid var(--line);height:48px">Batal</button>
+  <textarea id="txt" rows="2" placeholder="Ketik / dikte di sini (Indonesia atau Hindi)…"></textarea>
+  <button class="pill" id="send" type="submit">Terjemah</button>
+</form>
+
+<style>
+#big{position:fixed;inset:0;background:var(--saf);color:#1d1200;display:none;flex-direction:column;justify-content:center;padding:24px;gap:16px;z-index:9;text-align:center}
+#big.on{display:flex}
+#big p{margin:0}#bigT{font-size:clamp(30px,10vw,56px);font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+#bigR{font-size:18px;font-style:italic}#big small{font-size:14px;opacity:.7}
+</style>
+<div id="big" role="dialog" aria-label="Layar besar"><p id="bigT" lang="hi"></p><p id="bigR"></p><small>Ketuk untuk menutup</small></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PH=[
+ ['Halo','नमस्ते','Namaste'],
+ ['Terima kasih','धन्यवाद','Dhanyavaad'],
+ ['Saya tidak bisa bahasa Hindi','मुझे हिंदी नहीं आती','Mujhe Hindi nahin aati'],
+ ['Tolong bicara pelan-pelan','कृपया धीरे-धीरे बोलिए','Kripya dheere-dheere boliye'],
+ ['Saya tidak mengerti','मैं समझा नहीं','Main samjha nahin'],
+ ['Tunggu sebentar','एक मिनट रुकिए','Ek minute rukiye'],
+ ['Berapa harganya?','इसका दाम कितना है?','Iska daam kitna hai?'],
+ ['Toilet di mana?','टॉयलेट कहाँ है?','Toilet kahaan hai?'],
+ ['Jangan terlalu pedas','मिर्च कम डालिए','Mirch kam daaliye'],
+ ['Tolong tulis di sini','यहाँ लिख दीजिए','Yahaan likh dijiye'],
+ ['Tolong panggil dokter','डॉक्टर को बुलाइए','Doctor ko bulaiye'],
+ ['Darurat: telepon 112','इमरजेंसी है, 112 पर फ़ोन कीजिए','Emergency hai, 112 par phone kijiye']
+];
+let H=[],D=null,S=null,T=null,auto=true,talker=null,buf='',busy=false;
+try{H=JSON.parse(localStorage.getItem('sb-hist')||'[]')}catch(e){H=[]}
+const save=()=>{try{localStorage.setItem('sb-hist',JSON.stringify(H))}catch(e){}};
+const hiOf=m=>m.from==='hi'?[m.src,m.src_rom]:[m.dst,m.dst_rom];
+const idOf=m=>m.from==='id'?m.src:m.dst;
+const st=t=>{$('#st').textContent=t||''};
+
+function render(){
+ const L=$('#log');
+ L.innerHTML=H.length?H.map((m,i)=>{const w=m.from==='hi';return `<article class="b ${w?'warlok':'saya'}">
+  <div class="lb"><span>${w?'Warga lokal':'Saya'}</span><span>${w?'हिन्दी → ID':'ID → हिन्दी'}</span></div>
+  <p class="src" lang="${m.from}">${esc(m.src)}</p>${w&&m.src_rom?`<p class="rom">${esc(m.src_rom)}</p>`:''}
+  <p class="dst" lang="${w?'id':'hi'}">${esc(m.dst)}</p>${!w&&m.dst_rom?`<p class="rom">${esc(m.dst_rom)}</p>`:''}
+  ${m.note?`<p class="note">${esc(m.note)}</p>`:''}
+  <div class="acts"><button data-a="id" data-i="${i}">Dengar ID</button><button data-a="hi" data-i="${i}">सुनिए HI</button><button data-a="big" data-i="${i}">Layar besar</button></div></article>`}).join('')
+  :'<p class="empty">Belum ada percakapan. Tekan mic, ketik, atau pilih frasa cepat di bawah. Riwayat hanya menyimpan 3 putaran terakhir.</p>';
+ const last=H[H.length-1];
+ if(last){const [t,r]=hiOf(last);$('#hiBig').textContent=t;$('#hiRom').textContent=r||''}
+ $('#bot').scrollTop=$('#bot').scrollHeight;
+}
+$('#phr').innerHTML=PH.map((p,i)=>`<button data-p="${i}">${esc(p[0])}</button>`).join('');
+
+function fallbackSpeak(text,lang){
+ try{const ss=window.speechSynthesis;if(!ss){st('Suara tidak tersedia di perangkat ini.');return}
+  ss.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang==='hi'?'hi-IN':'id-ID';u.rate=.95;
+  const v=ss.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith(lang));if(v)u.voice=v;ss.speak(u)}catch(e){st('Suara gagal diputar.')}
+}
+function speak(text,lang){
+ if(!text)return;
+ if(T){T.speak(text,{language:lang,rate:lang==='hi'?.95:1}).catch(e=>{if(e&&e.code==='busy')st('Selesaikan dulu rekaman mic.');else fallbackSpeak(text,lang)})}
+ else fallbackSpeak(text,lang);
+}
+
+const SYS=`You are a live interpreter between an Indonesian engineer and local people in Singrauli, Madhya Pradesh, India (coal & power industrial area).
+Local speech may be standard Hindi, Bagheli dialect, or Hinglish. Input often comes from speech-to-text and can be garbled, in Devanagari or in Latin letters: infer the intended meaning.
+Detect whether the input is Indonesian ("id") or Hindi/Bagheli/Hinglish ("hi") and translate to the OTHER language.
+Hindi output: simple everyday spoken Hindi as used in rural/industrial Madhya Pradesh, polite "aap" form, avoid heavy Sanskrit words, common English loanwords (machine, site, truck, office) are fine. Write it in Devanagari and also give a simple Latin romanization an Indonesian can read aloud.
+Indonesian output: natural, polite-casual Indonesian as spoken in daily work, not stiff textbook style.
+Keep meaning, tone and numbers exact. If something is ambiguous, culturally sensitive, or a likely mis-hearing, put a one-sentence hint in Indonesian in "note", otherwise "".
+Reply ONLY with JSON: {"from":"id"|"hi","src":"cleaned original (Hindi in Devanagari)","src_rom":"romanization if from is hi, else empty","dst":"translation","dst_rom":"romanization if dst is Hindi, else empty","note":""}`;
+
+async function translate(text,hint){
+ text=text.trim();if(!text||busy)return;
+ if(!S){st('Penerjemah AI tidak tersedia di tampilan ini. Buka lewat aplikasi/claude.ai yang login. Frasa cepat tetap bisa dipakai.');return}
+ busy=true;$('#send').disabled=true;st('Menerjemahkan…');done=false;clearLag();armLag(12000,'terjemahan tersendat');
+ const ctx=H.slice(-4).map(m=>`${m.from==='hi'?'Local':'Indonesian'}: ${m.src}`).join('\n');
+ try{
+  const r=await S.json(`${SYS}\n\nRecent context:\n${ctx||'(none)'}\n\nLikely speaker: ${hint==='w'?'local person (Hindi)':hint==='s'?'Indonesian engineer':'unknown'}\nInput: """${text}"""`,{modelTier:'default'});
+  if(!r||!r.dst)throw{message:'empty'};
+  const m={from:r.from==='hi'?'hi':'id',src:String(r.src||text),src_rom:String(r.src_rom||''),dst:String(r.dst),dst_rom:String(r.dst_rom||''),note:String(r.note||'')};
+  H.push(m);H=H.slice(-6);save();render();$('#txt').value='';st('');clearLag();done=true;paint();
+  if(auto)speak(m.dst,m.from==='hi'?'id':'hi');
+ }catch(e){
+  if(e&&e.code==='not_granted'){S=null;st('Izin penerjemah AI ditolak. Frasa cepat tetap bisa dipakai.')}
+  else if(e&&e.code==='rate_limited')st('Terlalu cepat — tunggu beberapa detik lalu tekan Terjemah lagi.');
+  else st('Gagal menerjemahkan (sinyal?). Teks tetap di kotak, coba lagi.');
+  clearTimeout(lagT);lag='gagal kirim';paint();
+  if(!$('#txt').value)$('#txt').value=text;
+ }finally{busy=false;$('#send').disabled=false}
+}
+
+let part='',live=false,ending=false,t0=0;
+function setMic(){
+ for(const [id,w] of [['#micW','w'],['#micS','s']]){const b=$(id);b.classList.toggle('on',talker===w);b.setAttribute('aria-label',talker===w?'Kirim':'Mulai bicara')}
+ $('#micWlbl').textContent=talker==='w'?'भेजने के लिए दबाइए · Ketuk = kirim':'बोलिए · Ketuk mic';
+ $('#micSlbl').textContent=talker==='s'?'Ketuk mic lagi = kirim':'';
+ $('#cancel').hidden=!talker;
+}
+function showLive(){const t=(buf+' '+part).trim();$('#txt').value=t;$('#liveW').textContent=talker==='w'?t:''}
+function begin(who){
+ if(!D||talker||busy)return;
+ talker=who;buf='';part='';live=false;ending=false;t0=Date.now();setMic();showLive();
+ done=false;clearLag();armLag(4000,'mic tidak merespons');
+ if(T)try{T.stop()}catch(e){}
+ try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+ D.start().catch(e=>{talker=null;setMic();const c=e&&e.code||'error';
+  if(c==='not_granted')hideMic('Izin mic ditolak. Pakai tombol mic di keyboard HP lalu tekan Terjemah.');
+  else st('Mic belum aktif ('+c+'). Ketuk mic sekali lagi.')});
+ st(who==='w'?'Mendengarkan warga lokal… teks muncul di kotak. Ketuk mic lagi untuk kirim.':'Mendengarkan Anda… ketuk mic lagi untuk kirim.');
+}
+async function finish(send=true){
+ if(!talker||ending)return;ending=true;const who=talker;clearTimeout(lagT);st(send?'Menutup mic…':'Dibatalkan.');
+ try{await D.stop()}catch(e){}
+ await new Promise(r=>setTimeout(r,250));
+ const t=(buf||part).trim();talker=null;buf='';part='';ending=false;setMic();$('#liveW').textContent='';
+ if(!send){$('#txt').value='';return}
+ $('#txt').value=t;
+ if(t)translate(t,who);else st('Tidak ada suara tertangkap. Dekatkan HP ke mulut pembicara, lalu coba lagi.');
+}
+function micClick(who){ if(talker){ if(Date.now()-t0>600)finish(true); return } begin(who) }
+function hideMic(msg){$('#micW').hidden=$('#micS').hidden=true;$('#micWlbl').hidden=true;const t=$('#tip');t.hidden=false;t.textContent=msg}
+
+$('#micW').addEventListener('click',()=>micClick('w'));
+$('#micS').addEventListener('click',()=>micClick('s'));
+$('#cancel').addEventListener('click',()=>finish(false));
+$('#comp').addEventListener('submit',e=>{e.preventDefault();translate($('#txt').value,'')});
+$('#txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();translate($('#txt').value,'')}});
+$('#spkHi').addEventListener('click',()=>speak($('#hiBig').textContent,'hi'));
+$('#tFace').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);$('#top').classList.toggle('flip',on)});
+$('#tAuto').addEventListener('click',e=>{auto=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',auto)});
+$('#log').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const m=H[+b.dataset.i];if(!m)return;
+ if(b.dataset.a==='id')speak(idOf(m),'id');else if(b.dataset.a==='hi')speak(hiOf(m)[0],'hi');
+ else{const [t,r]=hiOf(m);$('#bigT').textContent=t;$('#bigR').textContent=r||'';$('#big').classList.add('on')}});
+$('#big').addEventListener('click',()=>$('#big').classList.remove('on'));
+$('#phr').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const p=PH[+b.dataset.p];
+ H.push({from:'id',src:p[0],src_rom:'',dst:p[1],dst_rom:p[2],note:''});H=H.slice(-6);save();render();speak(p[1],'hi')});
+
+/* Indikator sinyal: hijau = siap/lancar, merah = putus/tersendat, putih = hasil sudah tampil */
+let net='',lag='',done=false,lagT=null,pingOk=false,okTxt='Sinyal: online';
+function paint(){const r=document.documentElement,b=net||lag;
+ r.classList.toggle('s-bad',!!b);r.classList.toggle('s-done',!b&&done);r.classList.toggle('s-ok',!b&&!done);
+ $('#sig').textContent=b?'Sinyal: '+b:okTxt}
+function armLag(ms,why){clearTimeout(lagT);lagT=setTimeout(()=>{lagT=null;lag=why;paint()},ms)}
+function clearLag(){clearTimeout(lagT);lagT=null;lag='';paint()}
+async function ping(){
+ if(!navigator.onLine){net='offline';paint();return}
+ const c=new AbortController(),tm=setTimeout(()=>c.abort(),5000),p0=performance.now();
+ try{await fetch(location.href,{method:'HEAD',cache:'no-store',signal:c.signal});pingOk=true;
+  const ms=Math.round(performance.now()-p0);
+  if(ms>2500)net='lambat '+ms+' ms';else{net='';okTxt='Sinyal: lancar · '+ms+' ms'}
+ }catch(e){net=pingOk?'putus':''}
+ finally{clearTimeout(tm);paint()}
+}
+addEventListener('online',ping);addEventListener('offline',()=>{net='offline';paint()});
+setInterval(()=>{if(!document.hidden)ping()},8000);
+$('#txt').addEventListener('input',()=>{if(done&&!talker){done=false;paint()}});
+paint();ping();
+render();
+const tipKb='Mic aplikasi tidak tersedia di tampilan ini. Alternatif: ketuk kotak ketik → tombol mic di keyboard HP (Gboard: tambahkan bahasa Hindi agar ucapan warlok terbaca), lalu tekan Terjemah. Bahasa terdeteksi otomatis.';
+if(window.claude&&claude.use){
+ claude.use('dictation').then(d=>{if(!d){hideMic(tipKb);return}D=d;$('#micW').hidden=$('#micS').hidden=false;$('#micWlbl').hidden=false;
+  d.onPartial(({text})=>{if(!talker)return;part=text||'';showLive();if(lagT||lag)clearLag()});
+  d.onFinal(({text})=>{if(!talker)return;buf=(buf+' '+(text||'')).trim();part='';showLive();if(lagT||lag)clearLag()});
+  d.onState(({state,reason})=>{
+   if(state==='listening'){live=true;armLag(6000,'suara tidak masuk');return}
+   if(state==='idle'&&talker&&!ending){
+    if(!live){talker=null;setMic();st('Mic berhenti sebelum mulai'+(reason?' ('+reason+')':'')+'. Ketuk mic lagi; pastikan izin mikrofon untuk browser/app Claude aktif.');return}
+    finish(true);
+   }});
+ }).catch(()=>hideMic(tipKb));
+ claude.use('sample').then(s=>{S=s;if(!s)st('Penerjemah AI tidak tersedia di tampilan ini — frasa cepat tetap bisa dipakai.')}).catch(()=>{});
+ claude.use('tts').then(t=>{T=t}).catch(()=>{});
+}else hideMic(tipKb);
+}
+</script>
+</body>
+</html>
