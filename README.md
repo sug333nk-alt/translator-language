@@ -9,12 +9,11 @@ Aplikasi web satu file (`index.html`) untuk percakapan dua arah antara penutur I
 | Mic ketuk-kirim | Ketuk mic → ucapan diketik langsung ke kotak teks → ketuk lagi → dikirim untuk diterjemahkan. Tombol **Batal** untuk membuang rekaman. |
 | Deteksi bahasa otomatis | Input Indonesia diterjemahkan ke Hindi, input Hindi/Bagheli/Hinglish diterjemahkan ke Indonesia. |
 | Teks asli + terjemahan + romanisasi | Hindi ditulis dalam Devanagari beserta cara baca huruf latin. |
-| Tombol suara per kalimat | "Dengar ID" dan "सुनिए HI" untuk memperdengarkan kalimat dalam bahasa pilihan. |
-| Suara otomatis | Terjemahan langsung dibacakan (konsep juru bahasa simultan). |
+| Tombol speaker | Tidak ada suara otomatis (hemat kuota). "Dengar ID" / "सुनिए HI" memperdengarkan kalimat sesuai pilihan; satu jenis suara tetap (bisa dipilih lewat tombol "Suara n/4"). |
 | Mode hadap-hadapan | Panel atas diputar 180° untuk lawan bicara di seberang meja. |
 | Layar besar | Menampilkan kalimat Hindi satu layar penuh untuk ditunjukkan. |
-| Frasa cepat (offline) | 12 frasa umum yang sudah diterjemahkan, tanpa perlu internet. |
-| Riwayat | Hanya menyimpan 3 putaran percakapan terakhir (6 kalimat). |
+| Frasa cepat (offline, 0 token) | 33 frasa siap pakai dalam 4 kategori: Umum, Kerja, Jalan & makan, Darurat. |
+| Sekali pakai | Hanya kalimat terakhir yang tampil; tidak ada riwayat yang disimpan dan tidak ada konteks percakapan yang dikirim (hemat token). |
 | Indikator sinyal (warna latar) | **Hijau** = siap/lancar · **Merah** = offline, sinyal lambat/putus, mic tidak merespons, atau terjemahan tersendat · **Putih** = hasil terjemahan sudah tampil. |
 
 ## Logika indikator sinyal

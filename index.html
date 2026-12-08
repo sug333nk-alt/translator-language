@@ -44,7 +44,6 @@ header h1 small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px
   <h1>Sambung Bahasa<small>Indonesia ⇄ हिन्दी</small></h1>
   <span id="sig" role="status" style="font-size:13px;font-weight:600;padding:6px 10px;border-radius:99px;background:var(--card);white-space:nowrap">Sinyal: cek…</span>
   <button class="tg" id="tFace" aria-pressed="false">Hadap-hadapan</button>
-  <button class="tg" id="tAuto" aria-pressed="true">Suara otomatis</button>
   <button class="tg" id="tVoice" aria-label="Ganti jenis suara">Suara 1/4</button>
 </header>
 
@@ -101,6 +100,9 @@ header h1 small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px
 </main>
 
 <style>
+#cats{display:flex;gap:6px;padding:6px 12px 0;overflow-x:auto}
+#cats button{flex:none;min-height:36px;padding:2px 12px;border-radius:8px;font-size:13px;font-weight:600;color:var(--mute)}
+#cats button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #phr{display:flex;gap:6px;overflow-x:auto;padding:6px 12px;scroll-snap-type:x mandatory;border-top:1px solid var(--line)}
 #phr button{flex:none;scroll-snap-align:start;min-height:40px;padding:4px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;white-space:nowrap}
 #comp{display:flex;gap:8px;align-items:flex-end;padding:8px 12px 12px;border-top:1px solid var(--line)}
@@ -111,6 +113,7 @@ header h1 small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px
 </style>
 <p id="liveS"><span id="micSlbl"></span></p>
 <p id="st"></p>
+<nav id="cats" aria-label="Kategori frasa"></nav>
 <nav id="phr" aria-label="Frasa cepat (tanpa internet)"></nav>
 <form id="comp">
   <button type="button" class="mic" id="micS" aria-label="Mic saya" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0h-2a5 5 0 0 1-10 0zM11 18h2v4h-2z"/></svg></button>
@@ -132,22 +135,43 @@ header h1 small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PH=[
- ['Halo','नमस्ते','Namaste'],
- ['Terima kasih','धन्यवाद','Dhanyavaad'],
- ['Saya tidak bisa bahasa Hindi','मुझे हिंदी नहीं आती','Mujhe Hindi nahin aati'],
- ['Tolong bicara pelan-pelan','कृपया धीरे-धीरे बोलिए','Kripya dheere-dheere boliye'],
- ['Saya tidak mengerti','मैं समझा नहीं','Main samjha nahin'],
- ['Tunggu sebentar','एक मिनट रुकिए','Ek minute rukiye'],
- ['Berapa harganya?','इसका दाम कितना है?','Iska daam kitna hai?'],
- ['Toilet di mana?','टॉयलेट कहाँ है?','Toilet kahaan hai?'],
- ['Jangan terlalu pedas','मिर्च कम डालिए','Mirch kam daaliye'],
- ['Tolong tulis di sini','यहाँ लिख दीजिए','Yahaan likh dijiye'],
- ['Tolong panggil dokter','डॉक्टर को बुलाइए','Doctor ko bulaiye'],
- ['Darurat: telepon 112','इमरजेंसी है, 112 पर फ़ोन कीजिए','Emergency hai, 112 par phone kijiye']
+ ['Umum','Halo','नमस्ते','Namaste'],
+ ['Umum','Terima kasih','धन्यवाद','Dhanyavaad'],
+ ['Umum','Ya','हाँ','Haan'],
+ ['Umum','Tidak','नहीं','Nahin'],
+ ['Umum','Oke, bagus','ठीक है, बढ़िया','Theek hai, badhiya'],
+ ['Umum','Saya dari Indonesia','मैं इंडोनेशिया से हूँ','Main Indonesia se hoon'],
+ ['Umum','Saya tidak bisa bahasa Hindi','मुझे हिंदी नहीं आती','Mujhe Hindi nahin aati'],
+ ['Umum','Tolong bicara pelan-pelan','कृपया धीरे-धीरे बोलिए','Kripya dheere-dheere boliye'],
+ ['Umum','Ulangi sekali lagi','एक बार फिर बोलिए','Ek baar phir boliye'],
+ ['Umum','Saya tidak mengerti','मैं समझा नहीं','Main samjha nahin'],
+ ['Umum','Tunggu sebentar','एक मिनट रुकिए','Ek minute rukiye'],
+ ['Umum','Tolong tulis di sini','यहाँ लिख दीजिए','Yahaan likh dijiye'],
+ ['Kerja','Saya engineer','मैं इंजीनियर हूँ','Main engineer hoon'],
+ ['Kerja','Kantornya di mana?','ऑफिस कहाँ है?','Office kahaan hai?'],
+ ['Kerja','Siapa penanggung jawab di sini?','यहाँ का इंचार्ज कौन है?','Yahaan ka incharge kaun hai?'],
+ ['Kerja','Tolong tunjukkan','ज़रा दिखाइए','Zara dikhaiye'],
+ ['Kerja','Kerja mulai jam berapa?','काम कितने बजे शुरू होगा?','Kaam kitne baje shuru hoga?'],
+ ['Kerja','Sudah selesai?','काम हो गया?','Kaam ho gaya?'],
+ ['Kerja','Pakai helm','हेलमेट पहनिए','Helmet pahaniye'],
+ ['Kerja','Hati-hati, bahaya!','सावधान, ख़तरा है!','Saavdhaan, khatra hai!'],
+ ['Kerja','Berhenti!','रुकिए!','Rukiye!'],
+ ['Jalan & makan','Antar saya ke hotel','मुझे होटल ले चलिए','Mujhe hotel le chaliye'],
+ ['Jalan & makan','Ongkosnya berapa?','किराया कितना है?','Kiraya kitna hai?'],
+ ['Jalan & makan','Berhenti di sini','यहीं रोकिए','Yahin rokiye'],
+ ['Jalan & makan','Berapa harganya?','इसका दाम कितना है?','Iska daam kitna hai?'],
+ ['Jalan & makan','Jangan terlalu pedas','मिर्च कम डालिए','Mirch kam daaliye'],
+ ['Jalan & makan','Saya minta air minum','मुझे पीने का पानी चाहिए','Mujhe peene ka paani chahiye'],
+ ['Jalan & makan','Minta bonnya','बिल दीजिए','Bill dijiye'],
+ ['Jalan & makan','Toilet di mana?','टॉयलेट कहाँ है?','Toilet kahaan hai?'],
+ ['Darurat','Saya sedang tidak enak badan','मेरी तबीयत ठीक नहीं है','Meri tabiyat theek nahin hai'],
+ ['Darurat','Apotek di mana?','मेडिकल स्टोर कहाँ है?','Medical store kahaan hai?'],
+ ['Darurat','Tolong panggil dokter','डॉक्टर को बुलाइए','Doctor ko bulaiye'],
+ ['Darurat','Darurat: telepon 112','इमरजेंसी है, 112 पर फ़ोन कीजिए','Emergency hai, 112 par phone kijiye']
 ];
-let H=[],D=null,S=null,T=null,auto=true,talker=null,buf='',busy=false;
-try{H=JSON.parse(localStorage.getItem('sb-hist')||'[]')}catch(e){H=[]}
-const save=()=>{try{localStorage.setItem('sb-hist',JSON.stringify(H))}catch(e){}};
+const CATS=[...new Set(PH.map(p=>p[0]))];let cat=CATS[0];
+let H=[],D=null,S=null,T=null,auto=false,talker=null,buf='',busy=false;
+try{localStorage.removeItem('sb-hist')}catch(e){}
 const hiOf=m=>m.from==='hi'?[m.src,m.src_rom]:[m.dst,m.dst_rom];
 const idOf=m=>m.from==='id'?m.src:m.dst;
 const st=t=>{$('#st').textContent=t||''};
@@ -159,12 +183,14 @@ function render(){
   <p class="dst" lang="${w?'id':'hi'}">${esc(m.dst)}</p>${!w&&m.dst_rom?`<p class="rom">${esc(m.dst_rom)}</p>`:''}
   <p class="src" lang="${m.from}">${esc(m.src)}</p>
   <div class="acts"><button data-a="id" data-i="${i}">Dengar ID</button><button data-a="hi" data-i="${i}">सुनिए HI</button><button data-a="big" data-i="${i}">Layar besar</button></div></article>`}).join('')
-  :'<p class="empty">Belum ada percakapan. Tekan mic, ketik, atau pilih frasa cepat di bawah. Riwayat hanya menyimpan 3 putaran terakhir.</p>';
+  :'<p class="empty">Tekan mic, ketik, atau pilih frasa cepat. Hanya kalimat terakhir yang ditampilkan; tidak ada riwayat yang disimpan.</p>';
  const last=H[H.length-1];
  if(last){const [t,r]=hiOf(last);$('#hiBig').textContent=t;$('#hiRom').textContent=r||''}
  $('#bot').scrollTop=$('#bot').scrollHeight;
 }
-$('#phr').innerHTML=PH.map((p,i)=>`<button data-p="${i}">${esc(p[0])}</button>`).join('');
+function renderPh(){$('#cats').innerHTML=CATS.map(c=>`<button data-c="${esc(c)}" aria-pressed="${c===cat}">${esc(c)}</button>`).join('');
+ $('#phr').innerHTML=PH.map((p,i)=>p[0]===cat?`<button data-p="${i}">${esc(p[1])}</button>`:'').join('');$('#phr').scrollLeft=0}
+renderPh();
 
 function fallbackSpeak(text,lang){
  try{const ss=window.speechSynthesis;if(!ss){st('Suara tidak tersedia di perangkat ini.');return}
@@ -197,12 +223,11 @@ async function translate(text,hint){
  text=text.trim();if(!text||busy)return;
  if(!S){st('Penerjemah AI tidak tersedia di tampilan ini. Buka lewat aplikasi/claude.ai yang login. Frasa cepat tetap bisa dipakai.');return}
  busy=true;$('#send').disabled=true;st('Menerjemahkan…');done=false;clearLag();armLag(12000,'terjemahan tersendat');
- const ctx=H.slice(-4).map(m=>`${m.from==='hi'?'Local':'Indonesian'}: ${m.src}`).join('\n');
  try{
-  const r=await S.json(`${SYS}\n\nRecent context:\n${ctx||'(none)'}\n\nLikely speaker: ${hint==='w'?'local person (Hindi)':hint==='s'?'Indonesian engineer':'unknown'}\nInput: """${text}"""`,{modelTier:'default'});
+  const r=await S.json(`${SYS}\n\nLikely speaker: ${hint==='w'?'local person (Hindi)':hint==='s'?'Indonesian engineer':'unknown'}\nInput: """${text}"""`,{modelTier:'default'});
   if(!r||!r.dst)throw{message:'empty'};
   const m={from:r.from==='hi'?'hi':'id',src:String(r.src||text),src_rom:String(r.src_rom||''),dst:String(r.dst),dst_rom:String(r.dst_rom||''),note:''};
-  H.push(m);H=H.slice(-6);save();render();$('#txt').value='';st('');clearLag();done=true;paint();
+  H=[m];render();$('#txt').value='';st('');clearLag();done=true;paint();
   if(auto)speak(m.dst,m.from==='hi'?'id':'hi');
  }catch(e){
   if(e&&e.code==='not_granted'){S=null;st('Izin penerjemah AI ditolak. Frasa cepat tetap bisa dipakai.')}
@@ -253,13 +278,13 @@ $('#spkHi').addEventListener('click',()=>speak($('#hiBig').textContent,'hi'));
 $('#tFace').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);$('#top').classList.toggle('flip',on)});
 const vLbl=()=>{$('#tVoice').textContent='Suara '+(vi+1)+'/4'};vLbl();
 $('#tVoice').addEventListener('click',()=>{vi=(vi+1)%VOICES.length;try{localStorage.setItem('sb-voice',VOICES[vi])}catch(e){}vLbl();speak('नमस्ते, यह मेरी आवाज़ है।','hi')});
-$('#tAuto').addEventListener('click',e=>{auto=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',auto)});
 $('#log').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const m=H[+b.dataset.i];if(!m)return;
  if(b.dataset.a==='id')speak(idOf(m),'id');else if(b.dataset.a==='hi')speak(hiOf(m)[0],'hi');
  else{const [t,r]=hiOf(m);$('#bigT').textContent=t;$('#bigR').textContent=r||'';$('#big').classList.add('on')}});
 $('#big').addEventListener('click',()=>$('#big').classList.remove('on'));
 $('#phr').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const p=PH[+b.dataset.p];
- H.push({from:'id',src:p[0],src_rom:'',dst:p[1],dst_rom:p[2],note:''});H=H.slice(-6);save();render();speak(p[1],'hi')});
+ H=[{from:'id',src:p[1],src_rom:'',dst:p[2],dst_rom:p[3],note:''}];render();done=true;paint()});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;cat=b.dataset.c;renderPh()});
 
 /* Indikator sinyal: hijau = siap/lancar, merah = putus/tersendat, putih = hasil sudah tampil */
 let net='',lag='',done=false,lagT=null,pingOk=false,okTxt='Sinyal: online';
