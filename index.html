@@ -22,6 +22,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Hind,system-ui
 :root.s-bad{--bg:light-dark(#ffd6d2,#451412)}
 :root.s-done{--bg:light-dark(#ffffff,#15131f)}
 body{transition:background-color .3s}
+[hidden]{display:none!important}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -30,7 +31,11 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline
 <body>
 <style>
 header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-header h1{font-size:17px;font-weight:700;margin:0;flex:1;white-space:nowrap}
+header h1{font-size:17px;font-weight:700;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#open{margin:8px 12px 0;padding:12px 14px;border-radius:14px;background:#fff3e0;color:#3a2200;border:2px solid var(--saf)}
+#open p{margin:0 0 8px;font-size:15px}
+#open a{display:inline-flex;align-items:center;min-height:44px;padding:6px 18px;border-radius:99px;background:#1d1a2b;color:#fff;font-weight:700;text-decoration:none;margin-right:8px}
+#open code{display:block;font-size:13px;margin-top:8px;overflow-wrap:anywhere}
 header h1 small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px}
 .tg{min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);font-size:14px;font-weight:500}
 .tg[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -58,6 +63,11 @@ header h1 small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px
 #top .pill{background:rgba(255,255,255,.55);color:#1d1200}
 .live{font-size:15px;min-height:1.5em;margin:0;font-style:italic}
 </style>
+<div id="open" hidden>
+  <p><b>Mic & suara tidak bisa jalan di dalam app Claude.</b> Buka halaman ini di <b>Chrome</b> (login akun Claude yang sama), lalu izinkan mikrofon. Setelah itu mic dan suara Claude aktif.</p>
+  <a href="https://claude.ai/artifact/Sy63NwBmqKKFadMQDvh2SZ" target="_blank" rel="noopener">Buka di Chrome</a><button type="button" class="pill" id="cpy" style="border:1px solid #c9a37a">Salin link</button>
+  <code>https://claude.ai/artifact/Sy63NwBmqKKFadMQDvh2SZ</code>
+</div>
 <section id="top" aria-label="Panel warga lokal">
   <div class="who">आपके लिए · Untuk warga lokal</div>
   <p id="hiBig" lang="hi">नमस्ते! बोलने के लिए नीचे माइक दबाइए।</p>
@@ -262,9 +272,10 @@ setInterval(()=>{if(!document.hidden)ping()},8000);
 $('#txt').addEventListener('input',()=>{if(done&&!talker){done=false;paint()}});
 paint();ping();
 render();
-const tipKb='Mic aplikasi tidak tersedia di tampilan ini. Alternatif: ketuk kotak ketik → tombol mic di keyboard HP (Gboard: tambahkan bahasa Hindi agar ucapan warlok terbaca), lalu tekan Terjemah. Bahasa terdeteksi otomatis.';
+const tipKb='Sementara mic belum aktif, ketik manual lalu tekan Terjemah — atau pakai frasa cepat.';
+$('#cpy').addEventListener('click',()=>{try{navigator.clipboard.writeText('https://claude.ai/artifact/Sy63NwBmqKKFadMQDvh2SZ').then(()=>st('Link disalin. Tempel di Chrome.'),()=>st('Tekan lama link di bawah tombol untuk menyalin.'))}catch(e){st('Tekan lama link di bawah tombol untuk menyalin.')}});
 if(window.claude&&claude.use){
- claude.use('dictation').then(d=>{if(!d){hideMic(tipKb);return}D=d;$('#micW').hidden=$('#micS').hidden=false;$('#micWlbl').hidden=false;
+ claude.use('dictation').then(d=>{if(!d){hideMic(tipKb);$('#open').hidden=false;return}D=d;$('#micW').hidden=$('#micS').hidden=false;$('#micWlbl').hidden=false;
   d.onPartial(({text})=>{if(!talker)return;part=text||'';showLive();if(lagT||lag)clearLag()});
   d.onFinal(({text})=>{if(!talker)return;buf=(buf+' '+(text||'')).trim();part='';showLive();if(lagT||lag)clearLag()});
   d.onState(({state,reason})=>{
@@ -276,7 +287,7 @@ if(window.claude&&claude.use){
  }).catch(()=>hideMic(tipKb));
  claude.use('sample').then(s=>{S=s;if(!s)st('Penerjemah AI tidak tersedia di tampilan ini — frasa cepat tetap bisa dipakai.')}).catch(()=>{});
  claude.use('tts').then(t=>{T=t}).catch(()=>{});
-}else hideMic(tipKb);
+}else{hideMic(tipKb);$('#open').hidden=false}
 }
 </script>
 </body>
