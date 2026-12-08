@@ -87,8 +87,8 @@ header h1 small{font-weight:500;color:var(--mute);font-size:13px;margin-left:6px
 .b{border-radius:14px;padding:10px 12px;background:var(--card);border:1px solid var(--line)}
 .b.saya{background:var(--me)}
 .b .lb{font-size:12px;font-weight:600;color:var(--mute);display:flex;justify-content:space-between}
-.b .src{margin:2px 0 0;font-size:15px;color:var(--mute)}
-.b .dst{margin:2px 0 0;font-size:18px;font-weight:600;line-height:1.35}
+.b .src{margin:6px 0 0;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b .dst{margin:2px 0 0;font-size:22px;font-weight:600;line-height:1.3}
 .b .rom{margin:0;font-size:14px;font-style:italic;color:var(--mute)}
 .b .note{margin:6px 0 0;font-size:13px;color:var(--acc)}
 .b .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
@@ -156,9 +156,8 @@ function render(){
  const L=$('#log');
  L.innerHTML=H.length?H.map((m,i)=>{const w=m.from==='hi';return `<article class="b ${w?'warlok':'saya'}">
   <div class="lb"><span>${w?'Warga lokal':'Saya'}</span><span>${w?'हिन्दी → ID':'ID → हिन्दी'}</span></div>
-  <p class="src" lang="${m.from}">${esc(m.src)}</p>${w&&m.src_rom?`<p class="rom">${esc(m.src_rom)}</p>`:''}
   <p class="dst" lang="${w?'id':'hi'}">${esc(m.dst)}</p>${!w&&m.dst_rom?`<p class="rom">${esc(m.dst_rom)}</p>`:''}
-  ${m.note?`<p class="note">${esc(m.note)}</p>`:''}
+  <p class="src" lang="${m.from}">${esc(m.src)}</p>
   <div class="acts"><button data-a="id" data-i="${i}">Dengar ID</button><button data-a="hi" data-i="${i}">सुनिए HI</button><button data-a="big" data-i="${i}">Layar besar</button></div></article>`}).join('')
   :'<p class="empty">Belum ada percakapan. Tekan mic, ketik, atau pilih frasa cepat di bawah. Riwayat hanya menyimpan 3 putaran terakhir.</p>';
  const last=H[H.length-1];
@@ -191,8 +190,8 @@ Local speech may be standard Hindi, Bagheli dialect, or Hinglish. Input often co
 Detect whether the input is Indonesian ("id") or Hindi/Bagheli/Hinglish ("hi") and translate to the OTHER language.
 Hindi output: simple everyday spoken Hindi as used in rural/industrial Madhya Pradesh, polite "aap" form, avoid heavy Sanskrit words, common English loanwords (machine, site, truck, office) are fine. Write it in Devanagari and also give a simple Latin romanization an Indonesian can read aloud.
 Indonesian output: natural, polite-casual Indonesian as spoken in daily work, not stiff textbook style.
-Keep meaning, tone and numbers exact. If something is ambiguous, culturally sensitive, or a likely mis-hearing, put a one-sentence hint in Indonesian in "note", otherwise "".
-Reply ONLY with JSON: {"from":"id"|"hi","src":"cleaned original (Hindi in Devanagari)","src_rom":"romanization if from is hi, else empty","dst":"translation","dst_rom":"romanization if dst is Hindi, else empty","note":""}`;
+Keep meaning, tone and numbers exact. Translate only: no explanations, alternatives or comments. If ambiguous, pick the most likely meaning in context.
+Reply ONLY with JSON: {"from":"id"|"hi","src":"cleaned original (Hindi in Devanagari)","src_rom":"romanization if from is hi, else empty","dst":"translation","dst_rom":"romanization if dst is Hindi, else empty"}`;
 
 async function translate(text,hint){
  text=text.trim();if(!text||busy)return;
@@ -202,7 +201,7 @@ async function translate(text,hint){
  try{
   const r=await S.json(`${SYS}\n\nRecent context:\n${ctx||'(none)'}\n\nLikely speaker: ${hint==='w'?'local person (Hindi)':hint==='s'?'Indonesian engineer':'unknown'}\nInput: """${text}"""`,{modelTier:'default'});
   if(!r||!r.dst)throw{message:'empty'};
-  const m={from:r.from==='hi'?'hi':'id',src:String(r.src||text),src_rom:String(r.src_rom||''),dst:String(r.dst),dst_rom:String(r.dst_rom||''),note:String(r.note||'')};
+  const m={from:r.from==='hi'?'hi':'id',src:String(r.src||text),src_rom:String(r.src_rom||''),dst:String(r.dst),dst_rom:String(r.dst_rom||''),note:''};
   H.push(m);H=H.slice(-6);save();render();$('#txt').value='';st('');clearLag();done=true;paint();
   if(auto)speak(m.dst,m.from==='hi'?'id':'hi');
  }catch(e){
